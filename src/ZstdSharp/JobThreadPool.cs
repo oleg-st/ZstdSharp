@@ -40,7 +40,7 @@ namespace ZstdSharp
 
                     while (threads.Count < numThreads)
                     {
-                        var thread = new Thread(Worker);
+                        var thread = new Thread(Worker) { IsBackground = true };
                         thread.Start();
                         threads.Add(thread);
                     }
