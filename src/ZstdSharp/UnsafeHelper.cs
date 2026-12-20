@@ -20,13 +20,21 @@ namespace ZstdSharp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void* malloc(ulong size)
         {
+            void* ptr;
+            try
+            {
 #if NET6_0_OR_GREATER
-            var ptr = NativeMemory.Alloc((nuint) size);
+                ptr = NativeMemory.Alloc((nuint) size);
 #else
-            var ptr = (void*) Marshal.AllocHGlobal((nint) size);
+                ptr = (void*) Marshal.AllocHGlobal((nint) size);
 #endif
+            }
+            catch (OutOfMemoryException)
+            {
+                return null;
+            }
 #if DEBUG
-            return PoisonMemory(ptr, size);
+            return ptr == null ? null : PoisonMemory(ptr, size);
 #else
             return ptr;
 #endif
@@ -35,15 +43,22 @@ namespace ZstdSharp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void* calloc(ulong num, ulong size)
         {
+            try
+            {
 #if NET6_0_OR_GREATER
-            return NativeMemory.AllocZeroed((nuint) num, (nuint) size);
+                return NativeMemory.AllocZeroed((nuint) num, (nuint) size);
 #else
-            var total = num * size;
-            assert(total <= uint.MaxValue);
-            var destination = (void*)Marshal.AllocHGlobal((nint)total);
-            memset(destination, 0, (uint)total);
-            return destination;
+                var total = num * size;
+                assert(total <= uint.MaxValue);
+                var destination = (void*)Marshal.AllocHGlobal((nint)total);
+                memset(destination, 0, (uint)total);
+                return destination;
 #endif
+            }
+            catch (OutOfMemoryException)
+            {
+                return null;
+            }
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
